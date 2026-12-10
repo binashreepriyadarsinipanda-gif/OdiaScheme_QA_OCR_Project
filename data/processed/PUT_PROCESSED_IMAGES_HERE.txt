@@ -1,0 +1,1 @@
+Copy grayscale and Otsu PNG images here. See README.md.

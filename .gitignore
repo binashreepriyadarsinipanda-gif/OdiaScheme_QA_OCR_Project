@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+.vscode/
+data/raw/*.pdf
+data/raw/*.png
+data/processed/*.png
+results/ocr_text/*.txt
