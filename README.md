@@ -4,19 +4,8 @@ This package organizes the initial Odia OCR experiments for the SUBHADRA Gazette
 - `1636 Gazette Resolution ODIA.pdf` (6 pages)
 - `1637 Gazette Resolution ENGLISH.pdf` (5 pages)
 
-## Important: original source assets are not included
-The PDFs, page images, and OCR outputs remain in your Windows Downloads folder. They were not attached to this chat as files, so they could not be copied into this ZIP. Copy them into the folders below when opening the project in VS Code.
-
-| Existing Windows file | Put it in this project |
-|---|---|
-| `1636 Gazette Resolution ODIA.pdf` | `data/raw/` |
-| `1637 Gazette Resolution ENGLISH.pdf` | `data/raw/` |
-| `odia_page1.png` | `data/raw/` |
-| `odia_page1_ocr_original.txt` | `results/ocr_text/` |
-| `odia_page1_psm3.txt` | `results/ocr_text/` |
-| `odia_page1_grayscale.png` | `data/processed/` |
-| `odia_page1_grayscale_ocr.txt` | `results/ocr_text/` |
-| `odia_page1_otsu.png` | `data/processed/` |
+## Included source assets
+The source PDFs, page images, and OCR outputs currently present in `data/` and `results/` are included in this repository.
 
 ## Verified Windows environment
 - Windows; Python 3.9
@@ -45,9 +34,9 @@ The Odia PDF has unreliable direct text extraction. Its legacy embedded font `Ak
 - Grayscale conversion and PSM 6 OCR were run; no measured improvement.
 - Otsu thresholding was performed on the grayscale image. OpenCV selected threshold 139.0 and saved a 1836 × 2376 image.
 - **Otsu image has not yet been visually inspected.**
-- **OCR has not yet been run on the Otsu image.**
+- **OCR has been run on the Otsu image; evaluation remains pending.**
 
-Next action: open this folder in VS Code, copy the existing Otsu image into `data/processed/`, and visually inspect it before running OCR.
+Next action: visually inspect the Otsu image and evaluate its OCR output against the same gold sample.
 
 ## Workflow rules
 1. Work one step at a time; wait for the user's output or screenshot after each instruction.
