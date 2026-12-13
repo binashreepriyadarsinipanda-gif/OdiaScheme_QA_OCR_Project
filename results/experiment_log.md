@@ -63,3 +63,23 @@ These findings are preliminary and limited to one page and one manually verified
 Evaluation script: scripts/evaluate_ocr.py
 
 The script normalizes Unicode text using NFC, collapses whitespace, extracts the passage between the subject heading and section ୧., and calculates Levenshtein edit distance for character-level and word-level evaluation.
+
+## 7. Comparative Error Analysis
+
+**Analysis script:** scripts/analyze_ocr_errors.py  
+**Output report:** results/ocr_text/all_experiments_error_analysis.txt  
+**Method:** Python difflib.SequenceMatcher
+
+| Experiment | Character Difference Blocks | Word Difference Blocks |
+|---|---:|---:|
+| E01 - Original RGB, PSM 6 | 12 | 10 |
+| E02 - Original RGB, PSM 3 | 15 | 11 |
+| E03 - Grayscale, PSM 6 | 12 | 10 |
+| E04 - Otsu Binary, PSM 6 | 10 | 9 |
+
+**Observations:**
+1. E04 produced the fewest character-level and word-level difference blocks.
+2. E02 produced the most character-level and word-level difference blocks.
+3. E01 and E03 produced identical difference-block counts.
+4. Difference blocks represent aligned regions of text differences, not Levenshtein edit counts. CER and WER remain the primary quantitative evaluation metrics.
+
