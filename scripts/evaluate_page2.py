@@ -1,21 +1,20 @@
 from pathlib import Path
+import difflib
 import re
 import unicodedata
 
-# --------------------------------------------------
-# PROJECT PATHS
-# --------------------------------------------------
-
 ROOT = Path(__file__).resolve().parents[1]
 
-GOLD_PATH = ROOT / "data" / "reference" / "gold_page2_eligibility.txt"
+GOLD_PATH = ROOT / "data/reference/gold_page2_eligibility.txt"
+OUTPUT_PATH = ROOT / "results/ocr_text/page2_error_analysis.txt"
 
 INTRO_START = "ଏହି ଯୋଜନାର ଲାଭ ପାଇବା"
 
+OCR_FILES = {
+    "E05 - PSM 6": ROOT / "results/ocr_text/page2_eligibility_crop_psm6.txt",
+    "E06 - PSM 3": ROOT / "results/ocr_text/page2_eligibility_crop_psm3.txt",
+}
 
-# --------------------------------------------------
-# TEXT NORMALIZATION
-# --------------------------------------------------
 
 def normalize(text):
     text = unicodedata.normalize("NFC", text)
@@ -23,143 +22,107 @@ def normalize(text):
     return text.strip()
 
 
-# --------------------------------------------------
-# COMMON PASSAGE EXTRACTION
-# --------------------------------------------------
-
-def extract_common_passage(text, source_name):
-
+def extract_passage(text, filename):
     start = text.find(INTRO_START)
 
     if start == -1:
-        raise ValueError(
-            f"Introductory paragraph not found in {source_name}"
-        )
+        raise ValueError(f"Common passage not found in {filename}")
 
     return normalize(text[start:])
 
 
-# --------------------------------------------------
-# EDIT DISTANCE
-# --------------------------------------------------
+def analyze(reference, prediction):
 
-def edit_distance(reference, prediction):
+    char_matcher = difflib.SequenceMatcher(
+        None, reference, prediction, autojunk=False
+    )
 
-    previous = list(range(len(prediction) + 1))
+    word_reference = reference.split()
+    word_prediction = prediction.split()
 
-    for i, ref_item in enumerate(reference, 1):
+    word_matcher = difflib.SequenceMatcher(
+        None, word_reference, word_prediction, autojunk=False
+    )
 
-        current = [i]
+    char_blocks = []
+    word_blocks = []
 
-        for j, pred_item in enumerate(prediction, 1):
+    for tag, i1, i2, j1, j2 in char_matcher.get_opcodes():
 
-            insertion = current[j - 1] + 1
-            deletion = previous[j] + 1
-
-            substitution = (
-                previous[j - 1]
-                + (ref_item != pred_item)
+        if tag != "equal":
+            char_blocks.append(
+                f"[{tag.upper()}]\n"
+                f"REFERENCE: {reference[i1:i2]}\n"
+                f"OCR      : {prediction[j1:j2]}\n"
             )
 
-            current.append(
-                min(insertion, deletion, substitution)
+    for tag, i1, i2, j1, j2 in word_matcher.get_opcodes():
+
+        if tag != "equal":
+            word_blocks.append(
+                f"[{tag.upper()}]\n"
+                f"REFERENCE: {' '.join(word_reference[i1:i2])}\n"
+                f"OCR      : {' '.join(word_prediction[j1:j2])}\n"
             )
 
-        previous = current
-
-    return previous[-1]
+    return char_blocks, word_blocks
 
 
-# --------------------------------------------------
-# OCR EVALUATION
-# --------------------------------------------------
-
-def evaluate(label, ocr_path, reference):
-
-    print("\n" + "=" * 60)
-    print(label)
-    print("=" * 60)
-
-    if not ocr_path.exists():
-        print("OCR file not found:", ocr_path.name)
-        return
-
-    ocr_text = ocr_path.read_text(encoding="utf-8-sig")
-
-    prediction = extract_common_passage(
-        ocr_text,
-        ocr_path.name
-    )
-
-    char_errors = edit_distance(
-        reference,
-        prediction
-    )
-
-    reference_words = reference.split()
-    prediction_words = prediction.split()
-
-    word_errors = edit_distance(
-        reference_words,
-        prediction_words
-    )
-
-    cer = char_errors / len(reference)
-    wer = word_errors / len(reference_words)
-
-    print("OCR file:", ocr_path.name)
-    print("Reference characters:", len(reference))
-    print("Predicted characters:", len(prediction))
-    print("Reference words:", len(reference_words))
-    print("Predicted words:", len(prediction_words))
-    print("Character errors:", char_errors)
-    print("Word errors:", word_errors)
-    print(f"CER: {cer:.4%}")
-    print(f"WER: {wer:.4%}")
-
-
-# --------------------------------------------------
-# MAIN PROGRAM
-# --------------------------------------------------
-
-if __name__ == "__main__":
-
-    print("\nPAGE 2 ODIA OCR EVALUATION")
-    print("==========================")
-
-    if not GOLD_PATH.exists():
-        raise FileNotFoundError(GOLD_PATH)
+def main():
 
     gold_text = GOLD_PATH.read_text(encoding="utf-8-sig")
+    reference = extract_passage(gold_text, GOLD_PATH.name)
 
-    reference = extract_common_passage(
-        gold_text,
-        GOLD_PATH.name
+    report = []
+
+    report.append("PAGE 2 ODIA OCR ERROR ANALYSIS")
+    report.append("=" * 60)
+    report.append(f"Reference characters: {len(reference)}")
+    report.append(f"Reference words: {len(reference.split())}")
+    report.append("")
+
+    for label, ocr_path in OCR_FILES.items():
+
+        if not ocr_path.exists():
+            report.append(f"{label}: FILE NOT FOUND")
+            continue
+
+        ocr_text = ocr_path.read_text(encoding="utf-8-sig")
+        prediction = extract_passage(ocr_text, ocr_path.name)
+
+        char_blocks, word_blocks = analyze(reference, prediction)
+
+        report.append("=" * 60)
+        report.append(label)
+        report.append("=" * 60)
+
+        report.append(
+            f"Character difference blocks: {len(char_blocks)}"
+        )
+        report.append(
+            f"Word difference blocks: {len(word_blocks)}"
+        )
+
+        report.append("\nCHARACTER-LEVEL DIFFERENCES")
+
+        report.extend(char_blocks)
+
+        report.append("\nWORD-LEVEL DIFFERENCES")
+
+        report.extend(word_blocks)
+
+        report.append("")
+
+    OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
+
+    OUTPUT_PATH.write_text(
+        "\n".join(report),
+        encoding="utf-8"
     )
 
-    print("\nReference:", GOLD_PATH.name)
-    print("Reference characters:", len(reference))
-    print("Reference words:", len(reference.split()))
+    print("\n".join(report))
+    print("\nReport saved to:", OUTPUT_PATH)
 
-    candidates = [
-        (
-            "E05 - Eligibility Crop, PSM 6",
-            ROOT / "results/ocr_text/page2_eligibility_crop_psm6.txt"
-        ),
-        (
-            "E06 - Eligibility Crop, PSM 3",
-            ROOT / "results/ocr_text/page2_eligibility_crop_psm3.txt"
-        ),
-    ]
 
-    for label, ocr_path in candidates:
-
-        try:
-            evaluate(label, ocr_path, reference)
-
-        except (ValueError, UnicodeError) as error:
-            print("\nERROR:", error)
-
-    print("\n" + "=" * 60)
-    print("PAGE 2 EVALUATION FINISHED")
-    print("=" * 60)
+if __name__ == "__main__":
+    main()
