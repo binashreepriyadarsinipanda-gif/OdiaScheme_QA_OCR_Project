@@ -143,3 +143,56 @@ Among the three tested configurations, E07 achieved the best overall CER and WER
 Therefore, OCR configuration selection should consider both overall text accuracy and the correctness of important numerical information.
 
 These findings are limited to one manually verified eligibility passage. Further evaluation across additional pages and numerical fields is required before drawing broader conclusions about Odia OCR performance.
+
+## 9. Critical Information Extraction Evaluation
+
+### 9.1 Evaluation Objective
+
+In addition to CER and WER, selected numerical and eligibility-related fields were evaluated to determine whether OCR preserved important information in the SUBHADRA scheme document.
+
+The evaluation used the manually transcribed page 2 reference and the OCR outputs from E05, E06 and E07.
+
+### 9.2 Critical Field Comparison
+
+| Critical field | Reference value | E05 | E06 | E07 |
+|---|---|---|---|---|
+| Financial year | ୨୦୨୪-୨୫ | Correct | Correct | Correct |
+| Eligibility cutoff date | ୦୧.୦୭.୨୦୨୪ | Correct | Correct | Correct |
+| Minimum age | ୨୧ | Correct | Correct | Correct |
+| Maximum age | ୬୦ | Correct | Correct | Correct |
+| Earliest eligible birth date | ୦୨.୦୭.୧୯୬୪ | Correct | Correct | Incorrect |
+| Latest eligible birth date | ୦୧.୦୭.୨୦୦୩ | Correct | Correct | Correct |
+| Annual family income limit | ₹2.50 lakh | Correct | Correct | Correct |
+| Annual assistance | ₹10,000 | Correct | Correct | Correct |
+| Age in clause (ଙ) | ୨୧ and ୬୦ | Incorrect | Incorrect | Correct |
+
+### 9.3 Identified Critical Errors
+
+**E05 — Original crop, PSM 6**
+- Misrecognized the age ୨୧ as ୫୧ in clause (ଙ).
+
+**E06 — Original crop, PSM 3**
+- Misrecognized the age ୨୧ as ୫୧ in clause (ଙ).
+- Produced additional irrelevant header noise.
+
+**E07 — Enlarged 2× crop, PSM 6**
+- Misrecognized the birth year ୧୯୬୪ as ୧୯୭୪.
+- Correctly recognized the ages in clause (ଙ).
+
+### 9.4 Interpretation
+
+E07 achieved the lowest CER and WER among the three page 2 configurations. However, it introduced a critical birth-year error.
+
+E05 and E06 correctly recognized the birth-date range but incorrectly recognized the minimum age in clause (ଙ).
+
+Therefore, the configuration with the lowest overall character and word error rates is not necessarily the configuration that preserves every critical eligibility field.
+
+This evaluation highlights the importance of combining text-level OCR metrics with field-level accuracy checks for government document processing.
+
+### 9.5 Limitations
+
+1. The evaluation covers one eligibility passage from page 2.
+2. The reference text was manually transcribed and checked against the source image.
+3. Only selected numerical and eligibility-related fields were evaluated.
+4. The findings cannot establish general Odia OCR performance across other documents or document layouts.
+5. Further testing on additional pages and documents is required.
