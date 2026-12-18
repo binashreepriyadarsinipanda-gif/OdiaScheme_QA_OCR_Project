@@ -83,3 +83,63 @@ The script normalizes Unicode text using NFC, collapses whitespace, extracts the
 3. E01 and E03 produced identical difference-block counts.
 4. Difference blocks represent aligned regions of text differences, not Levenshtein edit counts. CER and WER remain the primary quantitative evaluation metrics.
 
+
+## 8. Page 2 OCR Evaluation
+
+**Document:** Odia SUBHADRA Gazette Resolution  
+**Page:** 2  
+**Evaluated passage:** Eligibility criteria  
+**Reference:** Manually transcribed and checked against the page 2 source image.
+
+**Reference text statistics:**
+- Characters: 1042
+- Words: 169
+
+**Evaluation script:** `scripts/evaluate_page2_metrics.py`
+
+### 8.1 Experiment Configuration and Results
+
+| ID | Image | Languages | PSM | Character Errors | Word Errors | CER | WER |
+|---|---|---|---:|---:|---:|---:|---:|
+| E05 | Original eligibility crop | ori+eng | 6 | 90 | 42 | 8.6372% | 24.8521% |
+| E06 | Original eligibility crop | ori+eng | 3 | 87 | 42 | 8.3493% | 24.8521% |
+| E07 | Enlarged 2× eligibility crop | ori+eng | 6 | 69 | 37 | 6.6219% | 21.8935% |
+
+### 8.2 Observations
+
+1. E07 achieved the lowest CER and WER among the three tested configurations.
+2. Enlarging the eligibility crop to 2× improved both measured error rates compared with E05.
+3. E06 achieved a slightly lower CER than E05, while both had identical WER.
+4. These results apply only to the evaluated passage and do not establish general performance across the document.
+
+### 8.3 Critical Numeric Error Analysis
+
+The source image was visually inspected to verify the birth-date range in the eligibility criteria.
+
+| Experiment | OCR-recognized birth date | Verification |
+|---|---|---|
+| E05 | ୦୨.୦୭.୧୯୬୪ | Correct |
+| E06 | ୦୨.୦୭.୧୯୬୪ | Correct |
+| E07 | ୦୨.୦୭.୧୯୭୪ | Incorrect |
+
+E07 incorrectly recognized the Odia digit ୬ as ୭ in the birth year. This changes the extracted birth year from 1964 to 1974.
+
+This demonstrates that a lower overall CER or WER does not guarantee the correct extraction of important numerical information.
+
+### 8.4 Error Analysis Method
+
+**Analysis script:** `scripts/analyze_page2_errors.py`  
+**Output report:** `results/ocr_text/page2_error_analysis.txt`  
+**Method:** Python `difflib.SequenceMatcher`
+
+The comparison report identifies character-level and word-level difference blocks. These blocks are diagnostic alignment results and are not equivalent to Levenshtein edit counts.
+
+CER and WER remain the primary quantitative metrics, while critical numeric errors are examined separately.
+
+### 8.5 Preliminary Conclusion
+
+Among the three tested configurations, E07 achieved the best overall CER and WER. However, it also introduced a critical birth-year recognition error that was not observed in E05 and E06.
+
+Therefore, OCR configuration selection should consider both overall text accuracy and the correctness of important numerical information.
+
+These findings are limited to one manually verified eligibility passage. Further evaluation across additional pages and numerical fields is required before drawing broader conclusions about Odia OCR performance.
